@@ -57,6 +57,41 @@ example usage inside home-manager:
   };
 ```
 
+## Usage without Flakes
+
+You can also use this repo from Nix installations where flakes are not enabled.
+`default.nix` wraps the flake with a pinned version of
+[flake-compat](https://github.com/NixOS/flake-compat), which exposes the flake
+outputs (`packages`, `legacyPackages`, `overlays`) to plain `import` and
+`nix-build`.
+
+Fetch the repo as a tarball in a flakeless configuration:
+
+```nix
+let
+  nix-yazi-plugins = import (builtins.fetchTarball
+    "https://github.com/lordkekz/nix-yazi-plugins/archive/refs/heads/main.tar.gz");
+in
+{
+  # plugin packages work the same as with a flake input
+  somePackage = nix-yazi-plugins.packages.x86_64-linux.whoosh;
+
+  # the home-manager module is reachable too
+  imports = [ nix-yazi-plugins.legacyPackages.x86_64-linux.homeManagerModules.default ];
+}
+```
+
+Or build a plugin from a checkout:
+
+```bash
+nix-build ./default.nix -A packages.x86_64-linux.whoosh
+```
+
+> [!NOTE]
+> There is no `default` package output, so pass `-A packages.<system>.<plugin>`
+> to `nix-build`. For pure evaluation, pin the tarball with
+> `sha256 = ...` (get the hash via `nix-prefetch-url --unpack <url>`).
+
 ## Branches & Compatibility
 I try to support the latest release and the latest git of Yazi.
 If you run the unstable version, use the `main` branch.
